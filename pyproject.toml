@@ -1,0 +1,11 @@
+[project]
+name = "copywatch"
+version = "0.1.0"
+requires-python = ">=3.10"
+
+[project.scripts]
+copywatch = "main:cli"
+
+[tool.setuptools]
+py-modules = ["main"]
+packages = ["scraper"]

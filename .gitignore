@@ -1,11 +1,5 @@
-
-# Playwright
-node_modules/
-/test-results/
-/playwright-report/
-/blob-report/
-/playwright/.cache/
-
 data/
 
 .venv/
+__pycache__/
+*.egg-info/

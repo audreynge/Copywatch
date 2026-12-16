@@ -7,3 +7,5 @@ torchvision
 transformers
 pillow-avif-plugin
 scikit-learn
+beautifulsoup4
+patchright
