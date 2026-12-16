@@ -2,15 +2,24 @@ import requests
 import pandas as pd
 
 def get_reference_products(url: str) -> list[dict]:
-  res = requests.get(url)
-  res.raise_for_status()
-
-  products = res.json().get('products', [])
+  # the feed returns at most 250 products per page. page through until one comes back empty
+  products = []
+  page = 1
+  while True:
+    res = requests.get(url, params={'limit': 250, 'page': page}, timeout=10)
+    res.raise_for_status()
+    batch = res.json().get('products', [])
+    if not batch:
+      break
+    products.extend(batch)
+    page += 1
 
   rows = []
 
   for product in products:
     images = product.get('images', [])
+    if not images:
+      continue
     first_image_url = images[0].get('src', '')
 
     rows.append({
