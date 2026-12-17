@@ -21,7 +21,7 @@ This installs the `copywatch` command. Run it from the repo root.
 copywatch run
 ```
 
-A Chrome window opens. Pass the bot check, wait for results to load, then press **Enter** in the terminal. The rest runs automatically and prints likely copies. The first run downloads the DINOv2 model (~350 MB).
+A Chrome window opens. Pass the bot check, wait for results to load, then press **Enter** in the terminal. The rest runs automatically and prints likely copies. The first run downloads the DINOv2 model (~350 MB) and embeds every reference product, which takes several minutes. Later runs reuse the saved reference embeddings (`data/reference_embeddings.npz`) and only embed new or changed products. Delete that file to rebuild them from scratch.
 
 To re-check matches without scraping again: `copywatch flag`
 
@@ -40,5 +40,5 @@ All outputs go to `data/` (gitignored).
 ## Pipeline
 
 1. `scraper/`: scrapes AliExpress search results
-2. `ml/preprocessing/`: fetches reference products, cleans data, downloads full-size images, generates embeddings. Each listing image is also cut into a 2×2 and 3×3 grid, because many listings are collages of several products.
+2. `ml/preprocessing/`: fetches reference products, cleans data, downloads full-size listing images, generates embeddings. Each listing image is also cut into a 2×2 and 3×3 grid, because many listings are collages of several products.
 3. `ml/inference/flag_infringements.py`: matches each crop to its single most similar reference and flags it at cosine similarity ≥ 0.85

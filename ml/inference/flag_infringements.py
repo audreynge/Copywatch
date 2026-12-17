@@ -1,4 +1,3 @@
-import os
 import numpy as np
 import pandas as pd
 from sklearn.metrics.pairwise import cosine_similarity
@@ -35,11 +34,10 @@ def flag_infringements(crop_embeddings, reference_embeddings, crops, reference_i
 
 if __name__ == '__main__':
     crop_embeddings = np.load('data/candidate_embeddings.npy')
-    reference_embeddings = np.load('data/reference_embeddings.npy')
+    references_saved = np.load('data/reference_embeddings.npz')
     crops = pd.read_csv('data/candidate_crops.csv', dtype=str)
-    reference_ids = [os.path.splitext(f)[0] for f in sorted(os.listdir('data/reference_images'))]
 
-    flagged = flag_infringements(crop_embeddings, reference_embeddings, crops, reference_ids)
+    flagged = flag_infringements(crop_embeddings, references_saved['embeddings'], crops, list(references_saved['product_ids']))
 
     candidates = pd.read_csv('data/candidate_products.csv', dtype=str).set_index('product_id')
     references = pd.read_csv('data/reference_products.csv', dtype=str).set_index('product_id')

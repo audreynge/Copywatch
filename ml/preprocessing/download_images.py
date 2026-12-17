@@ -19,9 +19,7 @@ def download_images(df: pd.DataFrame, output_dir: str) -> None:
       f.write(res.content)
 
 if __name__ == '__main__':
+  # reference images are downloaded by generate_embeddings.py, only when not already embedded
   df_candidate = pd.read_csv('data/candidate_products.csv')
-  df_reference = pd.read_csv('data/reference_products.csv')
-
   download_images(df_candidate, 'data/candidate_images')
-  download_images(df_reference, 'data/reference_images')
 
