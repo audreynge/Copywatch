@@ -2,6 +2,14 @@ import re
 from bs4 import BeautifulSoup
 
 
+def full_size_image_url(url: str) -> str:
+  """
+  Strips AliExpress's thumbnail suffix so the original image is downloaded,
+  e.g. 'x.jpg_480x480q75.jpg_.avif' -> 'x.jpg'.
+  """
+  return re.sub(r'(\.(?:jpe?g|png|webp))_.+$', r'\1', url, flags=re.IGNORECASE)
+
+
 def parse_products(html: str) -> list[dict]:
   """
   Parses an AliExpress search results page into a list of products
@@ -35,7 +43,7 @@ def parse_products(html: str) -> list[dict]:
       products.append({
         'product_id': product_id,
         'title': title.strip(),
-        'image_url': f'https:{image_url}' if image_url.startswith('//') else image_url,
+        'image_url': full_size_image_url(f'https:{image_url}' if image_url.startswith('//') else image_url),
         'url': url,
       })
 

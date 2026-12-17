@@ -1,6 +1,11 @@
 import requests
 import pandas as pd
 
+REFERENCE_COLLECTIONS = [
+  'https://mamaelephant.com/collections/stamps/products.json',
+  'https://mamaelephant.com/collections/creative-cuts/products.json',
+]
+
 def get_reference_products(url: str) -> list[dict]:
   # the feed returns at most 250 products per page. page through until one comes back empty
   products = []
@@ -29,9 +34,10 @@ def get_reference_products(url: str) -> list[dict]:
       'url': f'https://mamaelephant.com/products/{product.get("handle")}'
     })
 
-  df = pd.DataFrame(rows)
-  df.to_csv('data/reference_products.csv', index=False)
+  return rows
 
 if __name__ == '__main__':
-  url = 'https://mamaelephant.com/collections/stamps/products.json'
-  get_reference_products(url)
+  rows = [row for url in REFERENCE_COLLECTIONS for row in get_reference_products(url)]
+  # a product can be in more than one collection
+  df = pd.DataFrame(rows).drop_duplicates('product_id')
+  df.to_csv('data/reference_products.csv', index=False)

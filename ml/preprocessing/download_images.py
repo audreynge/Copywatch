@@ -1,10 +1,13 @@
 import os
+import shutil
 from urllib.parse import urlparse
 import pandas as pd
 import requests
 
 def download_images(df: pd.DataFrame, output_dir: str) -> None:
-  os.makedirs(output_dir, exist_ok=True) # make output folder if doesn't exist
+  # start empty so images from an earlier run aren't compared again
+  shutil.rmtree(output_dir, ignore_errors=True)
+  os.makedirs(output_dir)
   for i, row in df.iterrows():
     image_url = row['image_url']
     res = requests.get(image_url)

@@ -27,18 +27,18 @@ To re-check matches without scraping again: `copywatch flag`
 
 See all options: `copywatch --help`
 
-Run tests: `python -m unittest discover scraper`
+Run tests: `python -m unittest`
 
 All outputs go to `data/` (gitignored).
 
 ## Configuration
 
 - Search URL: `copywatch run --url <url>`, or change the default `ALIEXPRESS_URL` in `main.py`
-- Reference shop: `url` in `ml/preprocessing/clean_reference_data.py`
+- Reference collections (stamps and creative cuts): `REFERENCE_COLLECTIONS` in `ml/preprocessing/clean_reference_data.py`
 - Match threshold: `SIMILARITY_THRESHOLD` in `ml/inference/flag_infringements.py`
 
 ## Pipeline
 
 1. `scraper/`: scrapes AliExpress search results
-2. `ml/preprocessing/`: fetches reference products, cleans data, downloads images, generates embeddings
-3. `ml/inference/flag_infringements.py`: flags pairs with cosine similarity ≥ 0.85
+2. `ml/preprocessing/`: fetches reference products, cleans data, downloads full-size images, generates embeddings. Each listing image is also cut into a 2×2 and 3×3 grid, because many listings are collages of several products.
+3. `ml/inference/flag_infringements.py`: matches each crop to its single most similar reference and flags it at cosine similarity ≥ 0.85
