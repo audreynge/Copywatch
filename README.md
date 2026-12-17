@@ -21,7 +21,7 @@ This installs the `copywatch` command. Run it from the repo root. Re-run `pip in
 copywatch run
 ```
 
-A Chrome window opens. Pass the bot check, wait for results to load, then press **Enter** in the terminal. The rest runs automatically and prints the matches found in this run. The first run downloads the DINOv2 model (~350 MB) and embeds every reference product, which takes several minutes. Later runs only embed new listings and new or changed reference products.
+A Chrome window opens and closes by itself once the search results have loaded. If AliExpress ever shows a bot check, solve it in that window within a minute and the run continues. The rest runs automatically and prints the matches found in this run. The first run downloads the DINOv2 model (~350 MB) and embeds every reference product, which takes several minutes. Later runs only embed new listings and new or changed reference products.
 
 Everything is kept in one SQLite database, `data/copywatch.db`: reference products, every listing ever scraped (with first and last seen dates and the search that found it), their embeddings, and all matches. Results from different searches add up instead of replacing each other. Delete the file to start from scratch.
 

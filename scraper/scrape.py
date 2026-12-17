@@ -1,12 +1,16 @@
-from patchright.sync_api import sync_playwright
+from patchright.sync_api import TimeoutError as PlaywrightTimeoutError, sync_playwright
+from scraper.parse_aliexpress_products import PRODUCT_CARD_SELECTOR
 
 # Reusing one profile keeps the cookies from a passed bot check, so later runs get fewer checks.
 PROFILE_DIR = 'data/browser_profile'
 
+# long enough to solve a bot check by hand in the open window, if one ever appears
+RESULTS_TIMEOUT_MS = 60_000
+
 
 def scrape_html(url: str) -> str:
   """
-  Opens the URL in a real Chrome window, waits for the user to pass the bot check,
+  Opens the URL in a real Chrome window, waits for the search results to load,
   then returns the page HTML.
   """
   with sync_playwright() as p:
@@ -20,9 +24,14 @@ def scrape_html(url: str) -> str:
     page = context.new_page()
     page.goto(url, wait_until='domcontentloaded')
 
-    print('\nPlease complete the bot check in the browser window.')
-    input('\nPress Enter in the terminal once you have completed the bot check and the page has loaded.\n')
-    page.wait_for_timeout(2000)
+    try:
+      page.wait_for_selector(PRODUCT_CARD_SELECTOR, timeout=RESULTS_TIMEOUT_MS)
+    except PlaywrightTimeoutError:
+      context.close()
+      raise RuntimeError(
+        f'No search results appeared within {RESULTS_TIMEOUT_MS // 1000}s. '
+        'AliExpress may be showing a bot check: run again and solve it in the browser window.'
+      )
 
     # trigger lazy loading with scrolling
     page.evaluate('window.scrollTo(0, document.body.scrollHeight)')

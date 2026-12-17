@@ -1,6 +1,8 @@
 import re
 from bs4 import BeautifulSoup
 
+PRODUCT_CARD_SELECTOR = 'a.search-card-item'
+
 
 def full_size_image_url(url: str) -> str:
   """
@@ -19,7 +21,7 @@ def parse_products(html: str) -> list[dict]:
   products = []
   seen_ids = set()
 
-  for card in soup.select('a.search-card-item'):
+  for card in soup.select(PRODUCT_CARD_SELECTOR):
     href = card.get('href', '')
 
     match = re.search(r'item/(\d+)\.html', href) or re.search(r'product/(\d+)', href)
