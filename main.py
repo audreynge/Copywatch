@@ -4,9 +4,15 @@ import argparse
 
 import db
 from scraper.parse_aliexpress_products import parse_products
-from scraper.scrape import scrape_html
+from scraper.scrape import scrape_pages, search_url
 
-ALIEXPRESS_URL = 'https://www.aliexpress.us/w/wholesale-mama-elephant-cute-clear-stamps.html?page=1&g=y&SearchText=mama+elephant+cute+clear+stamps'
+# each term is searched on AliExpress, pages 1 to DEFAULT_PAGES
+DEFAULT_SEARCHES = [
+  'mama elephant cute clear stamps',
+  'mama elephant stamps',
+  'mama elephant cutting dies',
+]
+DEFAULT_PAGES = 3
 
 # run as modules (-m) so each step can import db from the repo root
 STEPS = [
@@ -21,13 +27,21 @@ def run_step(step):
   subprocess.run([sys.executable, '-m', step], check=True)
 
 
-def main(url):
-  products = parse_products(scrape_html(url))
+def main(searches, pages):
+  urls = [search_url(term, page) for term in searches for page in range(1, pages + 1)]
   conn = db.connect()
-  db.upsert_listings(conn, products, url)
-  conn.commit()
+  total = 0
+  for url, html in scrape_pages(urls):
+    if html is None:
+      continue
+    products = parse_products(html)
+    db.upsert_listings(conn, products, url)
+    conn.commit()
+    total += len(products)
   conn.close()
-  print(f'{len(products)} listing(s) saved')
+  if not total:
+    raise RuntimeError('No listings found on any search page')
+  print(f'{total} listing(s) saved from {len(urls)} search page(s), duplicates included')
 
   for step in STEPS:
     run_step(step)
@@ -55,7 +69,8 @@ def cli():
   subcommands = parser.add_subparsers(dest='command', required=True)
 
   run_parser = subcommands.add_parser('run', help='scrape AliExpress and run the full pipeline')
-  run_parser.add_argument('--url', default=ALIEXPRESS_URL, help='AliExpress search URL (mamaelephant)')
+  run_parser.add_argument('--search', action='append', help='AliExpress search term; repeat for several (default: DEFAULT_SEARCHES in main.py)')
+  run_parser.add_argument('--pages', type=int, default=DEFAULT_PAGES, help=f'result pages per search term (default {DEFAULT_PAGES})')
 
   subcommands.add_parser('flag', help='re-check matches using saved embeddings')
 
@@ -70,7 +85,7 @@ def cli():
 
   try:
     if args.command == 'run':
-      main(args.url)
+      main(args.search or DEFAULT_SEARCHES, args.pages)
     elif args.command == 'flag':
       run_step('ml.inference.flag_infringements')
     elif args.command == 'matches':

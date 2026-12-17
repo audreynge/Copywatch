@@ -45,7 +45,7 @@ All data goes to `data/` (gitignored).
 
 ## Configuration
 
-- Search URL: `copywatch run --url <url>`, or change the default `ALIEXPRESS_URL` in `main.py`
+- Searches: `copywatch run --search "mama elephant stamps" --search "mama elephant dies" --pages 2`, or change `DEFAULT_SEARCHES` and `DEFAULT_PAGES` in `main.py`. Each page has about 60 listings; new listings take about 2.5 seconds each to embed the first time.
 - Reference collections (stamps and creative cuts): `REFERENCE_COLLECTIONS` in `ml/preprocessing/clean_reference_data.py`
 - Match threshold: `SIMILARITY_THRESHOLD` in `ml/inference/flag_infringements.py`
 
