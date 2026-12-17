@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from sklearn.metrics.pairwise import cosine_similarity
 
 SIMILARITY_THRESHOLD = 0.85
@@ -33,22 +32,20 @@ def flag_infringements(crop_embeddings, reference_embeddings, crops, reference_i
 
 
 if __name__ == '__main__':
-    crop_embeddings = np.load('data/candidate_embeddings.npy')
-    references_saved = np.load('data/reference_embeddings.npz')
-    crops = pd.read_csv('data/candidate_crops.csv', dtype=str)
+    import db
 
-    flagged = flag_infringements(crop_embeddings, references_saved['embeddings'], crops, list(references_saved['product_ids']))
+    conn = db.connect()
+    crops, crop_embeddings = db.load_crops(conn)
+    reference_ids, reference_embeddings = db.load_reference_embeddings(conn)
+    if not len(crops) or not reference_ids:
+        raise SystemExit('Nothing to compare yet: run the full pipeline first')
 
-    candidates = pd.read_csv('data/candidate_products.csv', dtype=str).set_index('product_id')
-    references = pd.read_csv('data/reference_products.csv', dtype=str).set_index('product_id')
+    flagged = flag_infringements(crop_embeddings, reference_embeddings, crops, reference_ids)
+    new_pairs = set(db.record_matches(conn, flagged))
+    conn.commit()
 
-    if not flagged:
-        print(f'No infringements found above threshold {SIMILARITY_THRESHOLD}')
-    else:
-        print(f'Found {len(flagged)} potential infringement(s):\n')
-        for match in flagged:
-            candidate = candidates.loc[match['candidate_id']]
-            reference = references.loc[match['reference_id']]
-            print(f"  {reference['title']}  (similarity: {match['similarity']:.4f}, crop: {match['crop']})")
-            print(f"    original: {reference['url']}")
-            print(f"    listing:  {candidate['url'].split('?')[0]}\n")
+    new_matches = [m for m in db.list_matches(conn) if (m['listing_id'], m['reference_id']) in new_pairs]
+    print(f'{len(flagged)} match(es) at similarity >= {SIMILARITY_THRESHOLD}, {len(new_matches)} new:\n')
+    for match in new_matches:
+        print(db.format_match(match))
+    print(f"{len(db.list_matches(conn, 'new'))} match(es) waiting for review: copywatch matches --status new")

@@ -13,7 +13,7 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
-This installs the `copywatch` command. Run it from the repo root.
+This installs the `copywatch` command. Run it from the repo root. Re-run `pip install -e .` after pulling changes that add new top-level modules.
 
 ## Run
 
@@ -21,15 +21,27 @@ This installs the `copywatch` command. Run it from the repo root.
 copywatch run
 ```
 
-A Chrome window opens. Pass the bot check, wait for results to load, then press **Enter** in the terminal. The rest runs automatically and prints likely copies. The first run downloads the DINOv2 model (~350 MB) and embeds every reference product, which takes several minutes. Later runs reuse the saved reference embeddings (`data/reference_embeddings.npz`) and only embed new or changed products. Delete that file to rebuild them from scratch.
+A Chrome window opens. Pass the bot check, wait for results to load, then press **Enter** in the terminal. The rest runs automatically and prints the matches found in this run. The first run downloads the DINOv2 model (~350 MB) and embeds every reference product, which takes several minutes. Later runs only embed new listings and new or changed reference products.
 
-To re-check matches without scraping again: `copywatch flag`
+Everything is kept in one SQLite database, `data/copywatch.db`: reference products, every listing ever scraped (with first and last seen dates and the search that found it), their embeddings, and all matches. Results from different searches add up instead of replacing each other. Delete the file to start from scratch.
+
+## Review matches
+
+```bash
+copywatch matches --status new          # matches you haven't reviewed
+copywatch mark <listing_id> <reference_id> confirmed       # or false_positive
+copywatch matches --status confirmed
+```
+
+Each match prints its two ids. Your verdicts are never overwritten by later runs, and over time they become a labelled set for tuning the threshold.
+
+To re-check matches without scraping again (for example after changing the threshold): `copywatch flag`
 
 See all options: `copywatch --help`
 
 Run tests: `python -m unittest`
 
-All outputs go to `data/` (gitignored).
+All data goes to `data/` (gitignored).
 
 ## Configuration
 
@@ -40,5 +52,9 @@ All outputs go to `data/` (gitignored).
 ## Pipeline
 
 1. `scraper/`: scrapes AliExpress search results
-2. `ml/preprocessing/`: fetches reference products, cleans data, downloads full-size listing images, generates embeddings. Each listing image is also cut into a 2×2 and 3×3 grid, because many listings are collages of several products.
-3. `ml/inference/flag_infringements.py`: matches each crop to its single most similar reference and flags it at cosine similarity ≥ 0.85
+2. `ml/preprocessing/clean_reference_data.py`: fetches the shop's reference products
+3. `ml/preprocessing/generate_embeddings.py`: downloads and embeds new listings and reference products. Each listing image is also cut into a 2×2 and 3×3 grid, because many listings are collages of several products.
+4. `ml/inference/flag_infringements.py`: matches each crop to its single most similar reference, flags it at cosine similarity ≥ 0.85 and saves the match
+5. `db.py`: the SQLite database all steps read from and write to
+
+Each step can also be run on its own from the repo root, e.g. `python -m ml.preprocessing.generate_embeddings`.

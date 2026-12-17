@@ -7,5 +7,5 @@ requires-python = ">=3.10"
 copywatch = "main:cli"
 
 [tool.setuptools]
-py-modules = ["main"]
+py-modules = ["main", "db"]
 packages = ["scraper"]

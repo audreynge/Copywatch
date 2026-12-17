@@ -1,32 +1,50 @@
-import json
-import os
 import subprocess
 import sys
 import argparse
 
+import db
 from scraper.parse_aliexpress_products import parse_products
 from scraper.scrape import scrape_html
 
 ALIEXPRESS_URL = 'https://www.aliexpress.us/w/wholesale-mama-elephant-cute-clear-stamps.html?page=1&g=y&SearchText=mama+elephant+cute+clear+stamps'
 
+# run as modules (-m) so each step can import db from the repo root
 STEPS = [
-  'ml/preprocessing/clean_reference_data.py',
-  'ml/preprocessing/clean_candidate_data.py',
-  'ml/preprocessing/download_images.py',
-  'ml/preprocessing/generate_embeddings.py',
-  'ml/inference/flag_infringements.py',
+  'ml.preprocessing.clean_reference_data',
+  'ml.preprocessing.generate_embeddings',
+  'ml.inference.flag_infringements',
 ]
+
+
+def run_step(step):
+  # sys.executable runs each step with this same Python, so the venv's packages are used
+  subprocess.run([sys.executable, '-m', step], check=True)
 
 
 def main(url):
   products = parse_products(scrape_html(url))
-  os.makedirs('data', exist_ok=True)
-  with open('data/products_raw_aliexpress.json', 'w') as f:
-    json.dump(products, f, indent=2)
+  conn = db.connect()
+  db.upsert_listings(conn, products, url)
+  conn.commit()
+  conn.close()
+  print(f'{len(products)} listing(s) saved')
 
   for step in STEPS:
-    # sys.executable runs each step with this same Python, so the venv's packages are used
-    subprocess.run([sys.executable, step], check=True)
+    run_step(step)
+
+
+def show_matches(status):
+  matches = db.list_matches(db.connect(), status)
+  print(f'{len(matches)} match(es){f" with status {status}" if status else ""}:\n')
+  for match in matches:
+    print(db.format_match(match))
+
+
+def mark_match(listing_id, reference_id, status):
+  conn = db.connect()
+  db.set_match_status(conn, listing_id, reference_id, status)
+  conn.commit()
+  print(f'Marked listing {listing_id} / reference {reference_id} as {status}')
 
 
 def cli():
@@ -40,13 +58,25 @@ def cli():
   run_parser.add_argument('--url', default=ALIEXPRESS_URL, help='AliExpress search URL (mamaelephant)')
 
   subcommands.add_parser('flag', help='re-check matches using saved embeddings')
+
+  matches_parser = subcommands.add_parser('matches', help='list saved matches')
+  matches_parser.add_argument('--status', choices=db.MATCH_STATUSES, help='only show matches with this status')
+
+  mark_parser = subcommands.add_parser('mark', help='record your verdict on a match')
+  mark_parser.add_argument('listing_id')
+  mark_parser.add_argument('reference_id')
+  mark_parser.add_argument('status', choices=db.MATCH_STATUSES)
   args = parser.parse_args()
 
   try:
     if args.command == 'run':
       main(args.url)
     elif args.command == 'flag':
-      subprocess.run([sys.executable, 'ml/inference/flag_infringements.py'], check=True)
+      run_step('ml.inference.flag_infringements')
+    elif args.command == 'matches':
+      show_matches(args.status)
+    elif args.command == 'mark':
+      mark_match(args.listing_id, args.reference_id, args.status)
   except Exception as error:
     print(f'Error: {error}', file=sys.stderr)
     sys.exit(1)

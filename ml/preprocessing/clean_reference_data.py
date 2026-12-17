@@ -1,5 +1,5 @@
 import requests
-import pandas as pd
+import db
 
 REFERENCE_COLLECTIONS = [
   'https://mamaelephant.com/collections/stamps/products.json',
@@ -38,6 +38,8 @@ def get_reference_products(url: str) -> list[dict]:
 
 if __name__ == '__main__':
   rows = [row for url in REFERENCE_COLLECTIONS for row in get_reference_products(url)]
-  # a product can be in more than one collection
-  df = pd.DataFrame(rows).drop_duplicates('product_id')
-  df.to_csv('data/reference_products.csv', index=False)
+  conn = db.connect()
+  # a product in more than one collection is simply updated twice
+  db.upsert_references(conn, rows)
+  conn.commit()
+  print(f'Reference products: {len(rows)} fetched')
